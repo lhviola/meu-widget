@@ -86,6 +86,8 @@ public class ClockWidgetProvider extends AppWidgetProvider {
         try {
             JSONObject usd = new JSONObject(baixar(URL_DOLAR)).getJSONObject("USDBRL");
             ed.putFloat("dolar", (float) Double.parseDouble(usd.getString("bid")));
+            ed.putFloat("variacao", (float) Double.parseDouble(usd.getString("pctChange")));
+            ed.putBoolean("tem_variacao", true);
         } catch (Exception ignorado) {
             // idem
         }
@@ -119,22 +121,37 @@ public class ClockWidgetProvider extends AppWidgetProvider {
 
         String clima;
         if (prefs.contains("temp")) {
-            clima = String.format(br, "Mauá %s %.0f°C",
-                    emoji(prefs.getInt("codigo", 0)), prefs.getFloat("temp", 0f));
+            int codigo = prefs.getInt("codigo", 0);
+            clima = String.format(br, "%s Mauá · %.0f°C · %s",
+                    emoji(codigo), prefs.getFloat("temp", 0f), descricao(codigo));
         } else {
-            clima = "Mauá --°C";
+            clima = "Mauá · --°C";
         }
 
-        String dolar;
+        String dolar = "R$ --";
+        String variacao = "";
+        int corVariacao = 0xFF94A3B8;
         if (prefs.contains("dolar")) {
-            dolar = String.format(br, "US$ 1 = R$ %.2f", prefs.getFloat("dolar", 0f));
-        } else {
-            dolar = "US$ 1 = R$ --";
+            dolar = String.format(br, "R$ %.2f", prefs.getFloat("dolar", 0f));
+            if (prefs.getBoolean("tem_variacao", false)) {
+                float v = prefs.getFloat("variacao", 0f);
+                if (v > 0) {
+                    variacao = String.format(br, "▲ %.2f%% hoje", v);
+                    corVariacao = 0xFFFCA5A5; // dólar subiu: vermelho claro
+                } else if (v < 0) {
+                    variacao = String.format(br, "▼ %.2f%% hoje", Math.abs(v));
+                    corVariacao = 0xFF86EFAC; // dólar caiu: verde claro
+                } else {
+                    variacao = "● estável hoje";
+                }
+            }
         }
 
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_clock);
         views.setTextViewText(R.id.clima_texto, clima);
-        views.setTextViewText(R.id.dolar_texto, dolar);
+        views.setTextViewText(R.id.dolar_valor, dolar);
+        views.setTextViewText(R.id.dolar_var, variacao);
+        views.setTextColor(R.id.dolar_var, corVariacao);
         // Tocar na metade direita atualiza na hora.
         views.setOnClickPendingIntent(R.id.area_direita, pendingRefresh(context));
 
@@ -143,6 +160,19 @@ public class ClockWidgetProvider extends AppWidgetProvider {
         for (int id : ids) {
             manager.updateAppWidget(id, views);
         }
+    }
+
+    private static String descricao(int codigo) {
+        if (codigo == 0) return "Céu limpo";
+        if (codigo <= 2) return "Parcialmente nublado";
+        if (codigo == 3) return "Nublado";
+        if (codigo == 45 || codigo == 48) return "Neblina";
+        if (codigo >= 51 && codigo <= 57) return "Garoa";
+        if (codigo >= 61 && codigo <= 67) return "Chuva";
+        if (codigo >= 71 && codigo <= 77) return "Neve";
+        if (codigo >= 80 && codigo <= 82) return "Pancadas de chuva";
+        if (codigo >= 95) return "Tempestade";
+        return "Tempo instável";
     }
 
     private static String emoji(int codigo) {

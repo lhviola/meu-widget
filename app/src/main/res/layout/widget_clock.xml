@@ -5,30 +5,62 @@
     android:layout_height="match_parent"
     android:background="@drawable/widget_bg"
     android:orientation="horizontal"
-    android:padding="8dp">
+    android:padding="16dp">
 
-    <!-- Metade esquerda: relógio digital -->
+    <!-- Metade esquerda: relógio digital, dia da semana e data -->
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_weight="1"
-        android:gravity="center">
+        android:gravity="center_vertical"
+        android:orientation="vertical">
 
         <TextClock
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:fontFamily="sans-serif-light"
             android:format12Hour="HH:mm"
             android:format24Hour="HH:mm"
+            android:includeFontPadding="false"
             android:maxLines="1"
-            android:textColor="#FFFFFF"
-            android:textSize="38sp" />
+            android:textColor="#FFFFFFFF"
+            android:textSize="52sp" />
+
+        <TextClock
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:fontFamily="sans-serif-medium"
+            android:format12Hour="EEEE"
+            android:format24Hour="EEEE"
+            android:maxLines="1"
+            android:textColor="#FF7DD3FC"
+            android:textSize="16sp" />
+
+        <TextClock
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:format12Hour="d 'de' MMMM"
+            android:format24Hour="d 'de' MMMM"
+            android:maxLines="1"
+            android:textColor="#FFCBD5E1"
+            android:textSize="14sp" />
     </LinearLayout>
 
-    <!-- Metade direita: clima e dólar -->
+    <!-- Divisória -->
+    <View
+        android:layout_width="1dp"
+        android:layout_height="match_parent"
+        android:layout_marginBottom="6dp"
+        android:layout_marginTop="6dp"
+        android:background="#33FFFFFF" />
+
+    <!-- Metade direita: clima (uma linha) e dólar -->
     <LinearLayout
         android:id="@+id/area_direita"
         android:layout_width="0dp"
         android:layout_height="match_parent"
+        android:layout_marginStart="16dp"
         android:layout_weight="1"
         android:gravity="center_vertical"
         android:orientation="vertical">
@@ -37,22 +69,51 @@
             android:id="@+id/clima_texto"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:ellipsize="end"
+            android:autoSizeMaxTextSize="16sp"
+            android:autoSizeMinTextSize="10sp"
+            android:autoSizeTextType="uniform"
+            android:fontFamily="sans-serif-medium"
             android:maxLines="1"
             android:text="Mauá --°C"
-            android:textColor="#FFFFFF"
-            android:textSize="13sp" />
+            android:textColor="#FFFFFFFF"
+            android:textSize="16sp" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginBottom="10dp"
+            android:layout_marginTop="10dp"
+            android:background="#22FFFFFF" />
 
         <TextView
-            android:id="@+id/dolar_texto"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:text="DÓLAR  ·  US$ 1"
+            android:textColor="#FF94A3B8"
+            android:textSize="11sp" />
+
+        <TextView
+            android:id="@+id/dolar_valor"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:ellipsize="end"
+            android:autoSizeMaxTextSize="30sp"
+            android:autoSizeMinTextSize="14sp"
+            android:autoSizeTextType="uniform"
+            android:fontFamily="sans-serif-medium"
             android:maxLines="1"
-            android:text="US$ 1 = R$ --"
+            android:text="R$ --"
             android:textColor="#FF86EFAC"
-            android:textSize="13sp" />
+            android:textSize="28sp" />
+
+        <TextView
+            android:id="@+id/dolar_var"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:text=""
+            android:textColor="#FF94A3B8"
+            android:textSize="12sp" />
     </LinearLayout>
 
 </LinearLayout>
