@@ -9,6 +9,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.SystemClock;
+import android.provider.AlarmClock;
 import android.widget.RemoteViews;
 
 import org.json.JSONObject;
@@ -24,12 +25,16 @@ public class ClockWidgetProvider extends AppWidgetProvider {
 
     static final String ACTION_REFRESH = "com.exemplo.meuwidget.REFRESH";
     static final String PREFS = "dados";
-    static final long INTERVALO_MS = 5 * 60 * 1000L;
+    // Dólar: atualiza a cada 1 minuto. Clima: a cada 10 minutos.
+    static final long INTERVALO_MS = 60 * 1000L;
+    static final long CLIMA_INTERVALO_MS = 10 * 60 * 1000L;
 
     // Mauá - SP
     static final String URL_CLIMA =
             "https://api.open-meteo.com/v1/forecast?latitude=-23.6678&longitude=-46.4614"
-                    + "&current=temperature_2m,weather_code&timezone=America%2FSao_Paulo";
+                    + "&current=temperature_2m,weather_code"
+                    + "&daily=temperature_2m_max,temperature_2m_min&forecast_days=1"
+                    + "&timezone=America%2FSao_Paulo";
     static final String URL_DOLAR = "https://economia.awesomeapi.com.br/last/USD-BRL";
 
     @Override
@@ -40,7 +45,7 @@ public class ClockWidgetProvider extends AppWidgetProvider {
     @Override
     public void onDisabled(Context context) {
         AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-        am.cancel(pendingRefresh(context));
+        am.cancel(pendingRefresh(context, false));
     }
 
     @Override
@@ -53,13 +58,14 @@ public class ClockWidgetProvider extends AppWidgetProvider {
     public void onReceive(final Context context, Intent intent) {
         super.onReceive(context, intent);
         String acao = intent.getAction();
+        final boolean forcar = intent.getBooleanExtra("forcar", false);
         if (ACTION_REFRESH.equals(acao) || AppWidgetManager.ACTION_APPWIDGET_UPDATE.equals(acao)) {
             final PendingResult resultado = goAsync();
             new Thread(new Runnable() {
                 @Override
                 public void run() {
                     try {
-                        buscarDados(context);
+                        buscarDados(context, forcar);
                         desenhar(context);
                     } catch (Exception ignorado) {
                         // mantém os últimos dados guardados
@@ -74,14 +80,25 @@ public class ClockWidgetProvider extends AppWidgetProvider {
 
     // ---------- Busca de dados ----------
 
-    private static void buscarDados(Context context) {
-        SharedPreferences.Editor ed = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit();
-        try {
-            JSONObject atual = new JSONObject(baixar(URL_CLIMA)).getJSONObject("current");
-            ed.putFloat("temp", (float) atual.getDouble("temperature_2m"));
-            ed.putInt("codigo", atual.getInt("weather_code"));
-        } catch (Exception ignorado) {
-            // sem internet ou erro: mantém o valor anterior
+    private static void buscarDados(Context context, boolean forcar) {
+        SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        SharedPreferences.Editor ed = prefs.edit();
+        long agora = System.currentTimeMillis();
+        boolean climaVencido = forcar || !prefs.contains("temp") || !prefs.contains("maxima")
+                || agora - prefs.getLong("clima_ts", 0L) > CLIMA_INTERVALO_MS - 5000L;
+        if (climaVencido) {
+            try {
+                JSONObject json = new JSONObject(baixar(URL_CLIMA));
+                JSONObject atual = json.getJSONObject("current");
+                JSONObject dia = json.getJSONObject("daily");
+                ed.putFloat("temp", (float) atual.getDouble("temperature_2m"));
+                ed.putInt("codigo", atual.getInt("weather_code"));
+                ed.putFloat("maxima", (float) dia.getJSONArray("temperature_2m_max").getDouble(0));
+                ed.putFloat("minima", (float) dia.getJSONArray("temperature_2m_min").getDouble(0));
+                ed.putLong("clima_ts", agora);
+            } catch (Exception ignorado) {
+                // sem internet ou erro: mantém o valor anterior
+            }
         }
         try {
             JSONObject usd = new JSONObject(baixar(URL_DOLAR)).getJSONObject("USDBRL");
@@ -128,6 +145,12 @@ public class ClockWidgetProvider extends AppWidgetProvider {
             clima = "Mauá · --°C";
         }
 
+        String minmax = "";
+        if (prefs.contains("maxima")) {
+            minmax = String.format(br, "▲ máx %.0f°   ▼ mín %.0f°",
+                    prefs.getFloat("maxima", 0f), prefs.getFloat("minima", 0f));
+        }
+
         String dolar = "R$ --";
         String variacao = "";
         int corVariacao = 0xFFD5F7F5;
@@ -149,11 +172,14 @@ public class ClockWidgetProvider extends AppWidgetProvider {
 
         RemoteViews views = new RemoteViews(context.getPackageName(), R.layout.widget_clock);
         views.setTextViewText(R.id.clima_texto, clima);
+        views.setTextViewText(R.id.clima_minmax, minmax);
         views.setTextViewText(R.id.dolar_valor, dolar);
         views.setTextViewText(R.id.dolar_var, variacao);
         views.setTextColor(R.id.dolar_var, corVariacao);
         // Tocar na metade direita atualiza na hora.
-        views.setOnClickPendingIntent(R.id.area_direita, pendingRefresh(context));
+        views.setOnClickPendingIntent(R.id.area_direita, pendingRefresh(context, true));
+        // Tocar no relógio abre os alarmes.
+        views.setOnClickPendingIntent(R.id.area_esquerda, pendingAlarmes(context));
 
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         int[] ids = manager.getAppWidgetIds(new ComponentName(context, ClockWidgetProvider.class));
@@ -190,16 +216,25 @@ public class ClockWidgetProvider extends AppWidgetProvider {
 
     // ---------- Agendamento ----------
 
-    private static PendingIntent pendingRefresh(Context context) {
+    private static PendingIntent pendingAlarmes(Context context) {
+        Intent intent = new Intent(AlarmClock.ACTION_SHOW_ALARMS);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        return PendingIntent.getActivity(context, 3, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    // forcar = true (toque do usuário): atualiza também o clima na hora.
+    private static PendingIntent pendingRefresh(Context context, boolean forcar) {
         Intent intent = new Intent(context, ClockWidgetProvider.class);
         intent.setAction(ACTION_REFRESH);
-        return PendingIntent.getBroadcast(context, 1, intent,
+        intent.putExtra("forcar", forcar);
+        return PendingIntent.getBroadcast(context, forcar ? 2 : 1, intent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     private static void agendar(Context context) {
         AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
         am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME,
-                SystemClock.elapsedRealtime() + INTERVALO_MS, pendingRefresh(context));
+                SystemClock.elapsedRealtime() + INTERVALO_MS, pendingRefresh(context, false));
     }
 }
