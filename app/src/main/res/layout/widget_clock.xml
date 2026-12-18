@@ -48,7 +48,7 @@
     </LinearLayout>
 
     <!-- Divisória -->
-    <View
+    <FrameLayout
         android:layout_width="1dp"
         android:layout_height="match_parent"
         android:layout_marginBottom="6dp"
@@ -78,7 +78,7 @@
             android:textColor="#FFFFFFFF"
             android:textSize="16sp" />
 
-        <View
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="1dp"
             android:layout_marginBottom="10dp"
