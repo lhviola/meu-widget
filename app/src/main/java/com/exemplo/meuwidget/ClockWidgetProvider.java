@@ -8,6 +8,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.os.PowerManager;
 import android.os.SystemClock;
 import android.provider.AlarmClock;
 import android.widget.RemoteViews;
@@ -25,9 +26,10 @@ public class ClockWidgetProvider extends AppWidgetProvider {
 
     static final String ACTION_REFRESH = "com.exemplo.meuwidget.REFRESH";
     static final String PREFS = "dados";
-    // Dólar: atualiza a cada 1 minuto. Clima: a cada 10 minutos.
-    static final long INTERVALO_MS = 60 * 1000L;
-    static final long CLIMA_INTERVALO_MS = 10 * 60 * 1000L;
+    // Dólar: a cada 5 minutos. Clima: a cada 30 minutos.
+    // Com a tela apagada o widget não busca dados (economiza bateria).
+    static final long INTERVALO_MS = 5 * 60 * 1000L;
+    static final long CLIMA_INTERVALO_MS = 30 * 60 * 1000L;
 
     // Mauá - SP
     static final String URL_CLIMA =
@@ -65,7 +67,9 @@ public class ClockWidgetProvider extends AppWidgetProvider {
                 @Override
                 public void run() {
                     try {
-                        buscarDados(context, forcar);
+                        if (forcar || telaLigada(context)) {
+                            buscarDados(context, forcar);
+                        }
                         desenhar(context);
                     } catch (Exception ignorado) {
                         // mantém os últimos dados guardados
@@ -76,6 +80,11 @@ public class ClockWidgetProvider extends AppWidgetProvider {
                 }
             }).start();
         }
+    }
+
+    private static boolean telaLigada(Context context) {
+        PowerManager pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
+        return pm == null || pm.isInteractive();
     }
 
     // ---------- Busca de dados ----------
