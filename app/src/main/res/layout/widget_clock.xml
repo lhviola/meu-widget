@@ -34,7 +34,7 @@
             android:format12Hour="EEEE"
             android:format24Hour="EEEE"
             android:maxLines="1"
-            android:textColor="#FF7DD3FC"
+            android:textColor="#FFFFFFFF"
             android:textSize="16sp" />
 
         <TextClock
@@ -43,7 +43,7 @@
             android:format12Hour="d 'de' MMMM"
             android:format24Hour="d 'de' MMMM"
             android:maxLines="1"
-            android:textColor="#FFCBD5E1"
+            android:textColor="#FFE6FFFD"
             android:textSize="14sp" />
     </LinearLayout>
 
@@ -53,7 +53,7 @@
         android:layout_height="match_parent"
         android:layout_marginBottom="6dp"
         android:layout_marginTop="6dp"
-        android:background="#33FFFFFF" />
+        android:background="#55FFFFFF" />
 
     <!-- Metade direita: clima (uma linha) e dólar -->
     <LinearLayout
@@ -83,14 +83,14 @@
             android:layout_height="1dp"
             android:layout_marginBottom="10dp"
             android:layout_marginTop="10dp"
-            android:background="#22FFFFFF" />
+            android:background="#44FFFFFF" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:maxLines="1"
             android:text="DÓLAR  ·  US$ 1"
-            android:textColor="#FF94A3B8"
+            android:textColor="#FFD5F7F5"
             android:textSize="11sp" />
 
         <TextView
@@ -103,7 +103,7 @@
             android:fontFamily="sans-serif-medium"
             android:maxLines="1"
             android:text="R$ --"
-            android:textColor="#FF86EFAC"
+            android:textColor="#FFFFFFFF"
             android:textSize="28sp" />
 
         <TextView
@@ -112,7 +112,7 @@
             android:layout_height="wrap_content"
             android:maxLines="1"
             android:text=""
-            android:textColor="#FF94A3B8"
+            android:textColor="#FFD5F7F5"
             android:textSize="12sp" />
     </LinearLayout>
 

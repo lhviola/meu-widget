@@ -130,17 +130,17 @@ public class ClockWidgetProvider extends AppWidgetProvider {
 
         String dolar = "R$ --";
         String variacao = "";
-        int corVariacao = 0xFF94A3B8;
+        int corVariacao = 0xFFD5F7F5;
         if (prefs.contains("dolar")) {
             dolar = String.format(br, "R$ %.2f", prefs.getFloat("dolar", 0f));
             if (prefs.getBoolean("tem_variacao", false)) {
                 float v = prefs.getFloat("variacao", 0f);
                 if (v > 0) {
                     variacao = String.format(br, "▲ %.2f%% hoje", v);
-                    corVariacao = 0xFFFCA5A5; // dólar subiu: vermelho claro
+                    corVariacao = 0xFFFFFFFF; // dólar subiu
                 } else if (v < 0) {
                     variacao = String.format(br, "▼ %.2f%% hoje", Math.abs(v));
-                    corVariacao = 0xFF86EFAC; // dólar caiu: verde claro
+                    corVariacao = 0xFFFFFFFF; // dólar caiu
                 } else {
                     variacao = "● estável hoje";
                 }
