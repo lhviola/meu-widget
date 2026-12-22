@@ -31,12 +31,10 @@ public class ClockWidgetProvider extends AppWidgetProvider {
     static final long INTERVALO_MS = 5 * 60 * 1000L;
     static final long CLIMA_INTERVALO_MS = 30 * 60 * 1000L;
 
-    // Mauá - SP
-    static final String URL_CLIMA =
-            "https://api.open-meteo.com/v1/forecast?latitude=-23.6678&longitude=-46.4614"
-                    + "&current=temperature_2m,weather_code"
-                    + "&daily=temperature_2m_max,temperature_2m_min&forecast_days=1"
-                    + "&timezone=America%2FSao_Paulo";
+    // Cidade usada até o usuário escolher outra no app.
+    static final String CIDADE_PADRAO = "Mauá";
+    static final String LATITUDE_PADRAO = "-23.6678";
+    static final String LONGITUDE_PADRAO = "-46.4614";
     static final String URL_DOLAR = "https://economia.awesomeapi.com.br/last/USD-BRL";
 
     @Override
@@ -89,6 +87,14 @@ public class ClockWidgetProvider extends AppWidgetProvider {
 
     // ---------- Busca de dados ----------
 
+    private static String urlClima(String latitude, String longitude) {
+        return "https://api.open-meteo.com/v1/forecast?latitude=" + latitude
+                + "&longitude=" + longitude
+                + "&current=temperature_2m,weather_code"
+                + "&daily=temperature_2m_max,temperature_2m_min&forecast_days=1"
+                + "&timezone=auto";
+    }
+
     private static void buscarDados(Context context, boolean forcar) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         SharedPreferences.Editor ed = prefs.edit();
@@ -97,9 +103,16 @@ public class ClockWidgetProvider extends AppWidgetProvider {
                 || agora - prefs.getLong("clima_ts", 0L) > CLIMA_INTERVALO_MS - 5000L;
         if (climaVencido) {
             try {
-                JSONObject json = new JSONObject(baixar(URL_CLIMA));
+                String latitude = prefs.getString("latitude", LATITUDE_PADRAO);
+                String longitude = prefs.getString("longitude", LONGITUDE_PADRAO);
+                JSONObject json = new JSONObject(baixar(urlClima(latitude, longitude)));
                 JSONObject atual = json.getJSONObject("current");
                 JSONObject dia = json.getJSONObject("daily");
+                // Se a cidade mudou durante a busca, este resultado não vale mais.
+                if (!latitude.equals(prefs.getString("latitude", LATITUDE_PADRAO))
+                        || !longitude.equals(prefs.getString("longitude", LONGITUDE_PADRAO))) {
+                    throw new IllegalStateException("cidade alterada");
+                }
                 ed.putFloat("temp", (float) atual.getDouble("temperature_2m"));
                 ed.putInt("codigo", atual.getInt("weather_code"));
                 ed.putFloat("maxima", (float) dia.getJSONArray("temperature_2m_max").getDouble(0));
@@ -120,7 +133,7 @@ public class ClockWidgetProvider extends AppWidgetProvider {
         ed.apply();
     }
 
-    private static String baixar(String endereco) throws Exception {
+    static String baixar(String endereco) throws Exception {
         HttpURLConnection conexao = (HttpURLConnection) new URL(endereco).openConnection();
         conexao.setConnectTimeout(10000);
         conexao.setReadTimeout(10000);
@@ -145,13 +158,15 @@ public class ClockWidgetProvider extends AppWidgetProvider {
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         Locale br = new Locale("pt", "BR");
 
+        String cidade = prefs.getString("cidade", CIDADE_PADRAO);
         String clima;
         if (prefs.contains("temp")) {
             int codigo = prefs.getInt("codigo", 0);
-            clima = String.format(br, "%s Mauá · %.0f°C · %s",
-                    emoji(codigo), prefs.getFloat("temp", 0f), descricao(codigo));
+            // Temperatura primeiro: se o nome da cidade for longo, ela não é cortada.
+            clima = String.format(br, "%s %.0f°C · %s · %s",
+                    emoji(codigo), prefs.getFloat("temp", 0f), cidade, descricao(codigo));
         } else {
-            clima = "Mauá · --°C";
+            clima = "--°C · " + cidade;
         }
 
         String minmax = "";

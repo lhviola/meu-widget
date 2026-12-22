@@ -74,8 +74,9 @@
             android:autoSizeMinTextSize="10sp"
             android:autoSizeTextType="uniform"
             android:fontFamily="sans-serif-medium"
+            android:ellipsize="end"
             android:maxLines="1"
-            android:text="Mauá --°C"
+            android:text="--°C"
             android:textColor="#FFFFFFFF"
             android:textSize="16sp" />
 

@@ -20,9 +20,10 @@
 
 ## Como o widget funciona
 - Metade esquerda: relógio digital (HH:mm).
-- Metade direita: clima de Mauá (Open-Meteo) e cotação do dólar em reais (AwesomeAPI).
+- Metade direita: clima (Open-Meteo) e cotação do dólar em reais (AwesomeAPI).
 - Os dados são buscados a cada ~5 minutos. O Android pode atrasar isso com a tela bloqueada ou com a economia de bateria ligada.
 - Toque na metade direita para atualizar na hora.
+- Para trocar a cidade (o padrão é Mauá), abra o app Meu Widget, busque pelo nome e toque na cidade desejada.
 - O widget precisa de internet. Sem conexão, mostra os últimos valores guardados.
 
 ## Se der erro (❌ vermelho)
