@@ -156,7 +156,7 @@ public class ClockWidgetProvider extends AppWidgetProvider {
 
         String minmax = "";
         if (prefs.contains("maxima")) {
-            minmax = String.format(br, "▲ máx %.0f°   ▼ mín %.0f°",
+            minmax = String.format(br, "máx %.0f° · mín %.0f°",
                     prefs.getFloat("maxima", 0f), prefs.getFloat("minima", 0f));
         }
 

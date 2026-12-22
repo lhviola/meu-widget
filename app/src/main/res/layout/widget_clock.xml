@@ -82,8 +82,11 @@
         <TextView
             android:id="@+id/clima_minmax"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="18dp"
             android:layout_marginTop="2dp"
+            android:autoSizeMaxTextSize="12sp"
+            android:autoSizeMinTextSize="8sp"
+            android:autoSizeTextType="uniform"
             android:maxLines="1"
             android:text=""
             android:textColor="#FFE6FFFD"
